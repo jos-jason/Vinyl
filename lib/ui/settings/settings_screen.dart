@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../navidrome/server.dart';
 import '../../settings/settings.dart';
+import '../ceramic.dart';
+import '../glaze.dart';
 import '../theme.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -21,33 +23,61 @@ class SettingsScreen extends ConsumerWidget {
           Text('Settings', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           _Header('Appearance', c),
-          SegmentedButton<VinylStyle>(
-            showSelectedIcon: false,
-            segments: [for (final s in VinylStyle.values) ButtonSegment(value: s, label: Text(s.label))],
-            selected: {style},
-            onSelectionChanged: (v) => ref.read(styleProvider.notifier).set(v.first),
-          ),
-          const SizedBox(height: 12),
-          SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, label: Text('System')),
-              ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-              ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-            ],
-            selected: {mode},
-            onSelectionChanged: (v) => ref.read(themeModeProvider.notifier).set(v.first),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Color from album art'),
-            subtitle: Text('Tint Now Playing with the cover’s color', style: TextStyle(color: c.secondary)),
-            value: ref.watch(artTintProvider),
-            onChanged: ref.read(artTintProvider.notifier).set,
-          ),
+          if (c.rich)
+            _Card(
+              children: [
+                GlazeChoice<VinylStyle>(
+                  options: {for (final s in VinylStyle.values) s: s.label},
+                  selected: style,
+                  onChanged: ref.read(styleProvider.notifier).set,
+                ),
+                const SizedBox(height: 12),
+                GlazeChoice<ThemeMode>(
+                  options: const {ThemeMode.system: 'System', ThemeMode.light: 'Light', ThemeMode.dark: 'Dark'},
+                  selected: mode,
+                  onChanged: ref.read(themeModeProvider.notifier).set,
+                ),
+                const SizedBox(height: 12),
+                MergeSemantics(
+                  child: Row(
+                    children: [
+                      const Expanded(child: _TintLabel()),
+                      const SizedBox(width: 8),
+                      GlazeSwitch(value: ref.watch(artTintProvider), onChanged: ref.read(artTintProvider.notifier).set),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          else ...[
+            SegmentedButton<VinylStyle>(
+              showSelectedIcon: false,
+              segments: [for (final s in VinylStyle.values) ButtonSegment(value: s, label: Text(s.label))],
+              selected: {style},
+              onSelectionChanged: (v) => ref.read(styleProvider.notifier).set(v.first),
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('System')),
+                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+              ],
+              selected: {mode},
+              onSelectionChanged: (v) => ref.read(themeModeProvider.notifier).set(v.first),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Color from album art'),
+              subtitle: Text('Tint Now Playing with the cover’s color', style: TextStyle(color: c.secondary)),
+              value: ref.watch(artTintProvider),
+              onChanged: ref.read(artTintProvider.notifier).set,
+            ),
+          ],
           const SizedBox(height: 28),
           _Header('Navidrome', c),
-          const _ServerSection(),
+          if (c.rich) const _Card(children: [_ServerSection()]) else const _ServerSection(),
         ],
       ),
     );
@@ -124,11 +154,7 @@ class _ServerSectionState extends ConsumerState<_ServerSection> {
           const SizedBox(height: 12),
           Row(
             children: [
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
-                onPressed: sync.running ? null : () => ref.read(syncProvider.notifier).sync(),
-                child: const Text('Sync now'),
-              ),
+              _Action('Sync now', sync.running ? null : () => ref.read(syncProvider.notifier).sync()),
               const SizedBox(width: 12),
               TextButton(
                 onPressed: sync.running ? null : () => ref.read(serverProvider.notifier).disconnect(),
@@ -165,12 +191,61 @@ class _ServerSectionState extends ConsumerState<_ServerSection> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(_error!, style: TextStyle(color: c.red)),
           ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
-          onPressed: _connecting ? null : _connect,
-          child: Text(_connecting ? 'Connecting…' : 'Connect'),
-        ),
+        _Action(_connecting ? 'Connecting…' : 'Connect', _connecting ? null : _connect),
       ],
+    );
+  }
+}
+
+/// A cream card with a sketched edge, holding one group of settings.
+class _Card extends StatelessWidget {
+  const _Card({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Ceramic(
+    radius: 20,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    ),
+  );
+}
+
+class _TintLabel extends StatelessWidget {
+  const _TintLabel();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text('Color from album art', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      Text('Tint Now Playing with the cover’s color', style: TextStyle(color: context.palette.secondary)),
+    ],
+  );
+}
+
+/// The section's main button: glazed in cream & teal.
+class _Action extends StatelessWidget {
+  const _Action(this.label, this.onPressed);
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    if (c.rich) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: GlazeButton(label: label, onPressed: onPressed),
+      );
+    }
+    return FilledButton(
+      style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }
