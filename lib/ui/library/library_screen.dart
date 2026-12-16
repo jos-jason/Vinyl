@@ -90,7 +90,7 @@ class LibraryScreen extends ConsumerWidget {
                       for (var i = 0; i < rows.length; i++) ...[
                         ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                          leading: LibraryIcon(rows[i].icon, seed: i),
+                          leading: LibraryIcon(rows[i].icon),
                           title: Text(rows[i].label, style: const TextStyle(fontSize: 18)),
                           trailing: Icon(Icons.chevron_right, color: c.tertiary),
                           onTap: rows[i].onTap,
