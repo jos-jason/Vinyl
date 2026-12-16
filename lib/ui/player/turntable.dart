@@ -497,7 +497,7 @@ class _ArmPainter extends CustomPainter {
     canvas.restore();
   }
 
-  static const _ink = Color(0xFF333333);
+  static const _ink = Color(0xFF777573); // the outline colour of cream & teal
 
   /// Fills [shape] like watercolour on glazed cream and brushes round it.
   void _glaze(Canvas canvas, Path shape, {required int seed}) {

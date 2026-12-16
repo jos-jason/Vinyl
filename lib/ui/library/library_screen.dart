@@ -9,6 +9,7 @@ import 'album_grid.dart';
 import 'albums_screen.dart';
 import 'artists_screen.dart';
 import 'import_flow.dart';
+import 'library_icons.dart';
 import '../../navidrome/downloader.dart';
 import 'downloaded_screen.dart';
 import 'favorites_screen.dart';
@@ -89,12 +90,12 @@ class LibraryScreen extends ConsumerWidget {
                       for (var i = 0; i < rows.length; i++) ...[
                         ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                          leading: Bubble(icon: rows[i].icon),
+                          leading: LibraryIcon(rows[i].icon, seed: i),
                           title: Text(rows[i].label, style: const TextStyle(fontSize: 18)),
                           trailing: Icon(Icons.chevron_right, color: c.tertiary),
                           onTap: rows[i].onTap,
                         ),
-                        if (i < rows.length - 1) Divider(height: 1, indent: 68, color: c.separator),
+                        if (i < rows.length - 1) Divider(height: 1, indent: 76, color: c.separator),
                       ],
                     ],
                   ),

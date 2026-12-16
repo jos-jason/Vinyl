@@ -64,6 +64,9 @@ class VinylPalette extends ThemeExtension<VinylPalette> {
   /// The Cream Ceramic look: sketch outlines, watercolour buttons, Nunito.
   final bool rich;
 
+  /// The colour of hand-drawn outlines: the ink, thinned so it doesn't shout.
+  Color get outline => Color.lerp(label, cell, 0.35)!;
+
   static const blackWhiteLight = VinylPalette(
     page: Color(0xFFFFFFFF),
     grouped: Color(0xFFF2F2F7),

@@ -1,6 +1,8 @@
 // Cuts round watercolour art out of its paper, with a clear background.
 // Run: swift tool/cut_ceramic.swift <media-control-grid.png>
 //  or: swift tool/cut_ceramic.swift tool/art/glaze_bubble.webp bubble
+//  or: swift tool/cut_ceramic.swift tool/art/app_icon.webp icon
+// The charcoal ring round each piece is lightened on the way, except the app icon's.
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -11,7 +13,10 @@ let grid: [(name: String, x: Int, y: Int, radius: Int)] = [
 ]
 // The bare glaze bubble, the base of the tonearm.
 let bubble: [(name: String, x: Int, y: Int, radius: Int)] = [("bubble", 636, 618, 338)]
-let buttons = CommandLine.arguments.count > 2 ? bubble : grid
+// The app icon's art, used by tool/make_icon.swift.
+let icon: [(name: String, x: Int, y: Int, radius: Int)] = [("icon", 612, 627, 600)]
+let mode = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "grid"
+let buttons = mode == "bubble" ? bubble : mode == "icon" ? icon : grid
 
 let url = URL(fileURLWithPath: CommandLine.arguments[1])
 let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
@@ -39,15 +44,19 @@ for b in buttons {
         alpha = min(1, max(0, (off - 6) / 90))
       }
       if r > 1 { alpha = 0 }
+      // Thin the ring's charcoal: lift grey pixels, leaving the turquoise alone.
+      let rgb = (0..<3).map { Double(p[i + $0]) }
+      let grey = mode != "icon" && rgb.max()! - rgb.min()! < 30 && r > 0.66
       for c in 0..<3 {
         // Un-mix the paper from partly clear pixels, then premultiply.
-        let v = alpha > 0 ? min(255, max(0, (Double(p[i + c]) - paper[c] * (1 - alpha)) / alpha)) : 0
+        var v = alpha > 0 ? min(255, max(0, (rgb[c] - paper[c] * (1 - alpha)) / alpha)) : 0
+        if grey { v += (paper[c] - v) * 0.32 }
         p[i + c] = UInt8(v * alpha)
       }
       p[i + 3] = UInt8(alpha * 255)
     }
   }
-  let out = URL(fileURLWithPath: "assets/ceramic/\(b.name).png")
+  let out = URL(fileURLWithPath: b.name == "icon" ? "tool/art/icon_cut.png" : "assets/ceramic/\(b.name).png")
   let dest = CGImageDestinationCreateWithURL(out as CFURL, UTType.png.identifier as CFString, 1, nil)!
   CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
   CGImageDestinationFinalize(dest)

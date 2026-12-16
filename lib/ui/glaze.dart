@@ -35,15 +35,15 @@ class _GlazePainter extends CustomPainter {
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
     final w = size.width, h = size.height;
 
-    // A lopsided puddle: points round a pill, each pushed in or out.
-    final pill = Path()..addRRect(RRect.fromLTRBR(4, 4, w - 4, h - 4, Radius.circular(h / 2)));
+    // A soft, slightly uneven wash: a pill whose sides drift a little.
+    final pill = Path()..addRRect(RRect.fromLTRBR(5, 5, w - 5, h - 5, Radius.circular(h / 2)));
     final metric = pill.computeMetrics().first;
-    const count = 22;
+    const count = 14;
     final points = [
       for (var i = 0; i < count; i++)
         () {
           final t = metric.getTangentForOffset(i / count * metric.length)!;
-          return t.position + Offset(t.vector.dy, -t.vector.dx) * between(-3.5, 2.5);
+          return t.position + Offset(t.vector.dy, -t.vector.dx) * between(-1.5, 1);
         }(),
     ];
     final puddle = Path();
@@ -53,65 +53,55 @@ class _GlazePainter extends CustomPainter {
       puddle.quadraticBezierTo(points[i % count].dx, points[i % count].dy, mid(i).dx, mid(i).dy);
     }
 
-    canvas.drawPath(puddle, wash(const Color(0x669EE0DE), 2.5));
-    canvas.save();
-    canvas.clipPath(puddle);
+    // Its own layer, so the pooling and thinning below stay inside the wash.
+    canvas.saveLayer((Offset.zero & size).inflate(8), Paint());
     canvas.drawPath(
       puddle,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xB39EE0DE), Color(0xD959ABA3), Color(0xE63F9A96)],
-        ).createShader(Offset.zero & size),
+          colors: [Color(0x999EE0DE), Color(0xBF6DBDB6), Color(0xCC4FA29C)],
+        ).createShader(Offset.zero & size)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
     );
-    // Blooms, each with the darker rim a drying drop leaves.
-    for (var i = 0; i < 16; i++) {
-      final at = Offset(between(0, w), between(0, h));
-      final r = between(h * 0.18, h * 0.55);
-      final tone = i % 3 == 0
-          ? const Color(0x80C9F0EC)
-          : (i.isEven ? const Color(0x5559ABA3) : const Color(0x442F8F95));
-      canvas.drawCircle(at, r, wash(tone, 4));
-      canvas.drawCircle(
-        at,
-        r * 0.92,
-        wash(const Color(0x332F8F95), 0.8)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2,
-      );
-    }
-    for (var i = 0; i < w * h / 130; i++) {
+    // Vague pools of deeper pigment.
+    for (var i = 0; i < 7; i++) {
       canvas.drawCircle(
         Offset(between(0, w), between(0, h)),
-        between(0.3, 0.9),
-        Paint()..color = (i % 3 == 0 ? Colors.white : const Color(0xFF2F5F60)).withValues(alpha: 0.4),
+        between(h * 0.25, h * 0.6),
+        wash(const Color(0x4D3F9A96), h * 0.18)..blendMode = BlendMode.srcATop,
       );
     }
-    // The shine of fired glaze.
-    final shine = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 3
-      ..color = Colors.white.withValues(alpha: 0.85);
+    // Faint patches, where the water carried the pigment away.
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(
+        Offset(between(0, w), between(0, h)),
+        between(h * 0.2, h * 0.5),
+        wash(const Color(0x73000000), h * 0.2)..blendMode = BlendMode.dstOut,
+      );
+    }
+    // Paper grain, barely there.
+    for (var i = 0; i < w * h / 160; i++) {
+      canvas.drawCircle(
+        Offset(between(0, w), between(0, h)),
+        between(0.3, 0.7),
+        Paint()
+          ..color = (i.isEven ? Colors.white : const Color(0xFF2F5F60)).withValues(alpha: 0.22)
+          ..blendMode = BlendMode.srcATop,
+      );
+    }
+    // A hazy glint of glaze.
     canvas.drawPath(
       Path()
-        ..moveTo(h * 0.35, h * 0.36)
-        ..quadraticBezierTo(h * 0.5, h * 0.19, math.min(w * 0.42, h * 1.3), h * 0.18),
-      shine,
+        ..moveTo(h * 0.4, h * 0.34)
+        ..quadraticBezierTo(h * 0.55, h * 0.22, math.min(w * 0.4, h * 1.2), h * 0.22),
+      wash(Colors.white.withValues(alpha: 0.65), 1.4)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 3,
     );
-    canvas.drawCircle(Offset(math.min(w * 0.42, h * 1.3) + 8, h * 0.19), 1.6, Paint()..color = shine.color);
     canvas.restore();
-
-    // A couple of drops that missed.
-    for (var i = 0; i < 3; i++) {
-      final left = rnd.nextBool();
-      canvas.drawCircle(
-        Offset(left ? between(1, 7) : w - between(1, 7), between(h * 0.15, h * 0.85)),
-        between(0.8, 2.2),
-        Paint()..color = const Color(0xAA59ABA3),
-      );
-    }
   }
 
   @override
@@ -211,21 +201,24 @@ class GlazeSwitch extends StatelessWidget {
         width: 68,
         height: 48,
         child: Center(
-          child: SizedBox(
+          child: Container(
             height: 34,
-            child: Ceramic(
-              radius: 17,
-              child: _Fill(
-                on: value,
-                seed: 41,
-                child: AnimatedAlign(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Image.asset('assets/ceramic/bubble.png', width: 30, height: 30),
-                  ),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: context.palette.cell, borderRadius: BorderRadius.circular(17)),
+            foregroundDecoration: BoxDecoration(
+              border: Border.all(color: context.palette.outline, width: 1.6),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: _Fill(
+              on: value,
+              seed: 41,
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Image.asset('assets/ceramic/bubble.png', width: 30, height: 30),
                 ),
               ),
             ),

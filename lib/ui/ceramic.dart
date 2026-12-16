@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 
 // The "Cream Ceramic" surface: cream cards with a hand-drawn charcoal outline,
-// turquoise ombre bubbles with charcoal glyphs, and watercolour buttons.
+// and watercolour buttons.
 // The sketch painters come from the Checklist app.
 
 /// A cream card with a sketch outline.
@@ -29,29 +29,6 @@ class Ceramic extends StatelessWidget {
       ),
     );
   }
-}
-
-/// An icon in a turquoise bubble, fading from pastel at the upper left.
-class Bubble extends StatelessWidget {
-  const Bubble({super.key, required this.icon, this.size = 36});
-
-  final IconData icon;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: const BoxDecoration(
-      shape: BoxShape.circle,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF9EE0DE), Color(0xFF59ABA3)],
-      ),
-    ),
-    child: Icon(icon, color: const Color(0xFF333333), size: size * 0.56),
-  );
 }
 
 /// A watercolour button cut from the ceramic icon art: play, pause, previous or next.
@@ -84,7 +61,7 @@ class SketchBorder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: _SketchPainter(radius: radius, weight: weight, ink: context.palette.label),
+    foregroundPainter: _SketchPainter(radius: radius, weight: weight, ink: context.palette.outline),
     child: child,
   );
 }
@@ -98,7 +75,7 @@ class SketchLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: _SketchLinePainter(atTop: atTop, ink: context.palette.label),
+    foregroundPainter: _SketchLinePainter(atTop: atTop, ink: context.palette.outline),
     child: child,
   );
 }
